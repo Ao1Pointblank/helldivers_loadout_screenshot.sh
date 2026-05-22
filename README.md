@@ -22,6 +22,6 @@ example result:
 # TODO:
 - ❎ change from ``X1,Y1,W,H1`` + ``X2,Y2,W,H2`` + ``Z (vertical offset)``  
   to: ``X1a,Y1a`` + ``X1b,Y1b`` + ``X2a,Y2a`` + ``X2b,Y2b`` + ``Z``
-  this may be impossible due to aspect ratio math. not actively working on making coordinate data easier to input.
+  this may be impossible due to aspect ratio math. not actively working on making coordinate data easier to input.  
 - add more resolution support (i need users' screenshots!)
 - ✅ popup YAD window to sort loudouts by faction and rename them?
