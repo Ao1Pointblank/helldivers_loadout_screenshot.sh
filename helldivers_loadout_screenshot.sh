@@ -1,8 +1,19 @@
 #!/bin/bash
-#dependencies: scrot, xdotool, xrandr, imagemagick, paplay (optional)
+
+#dependencies:
+#  x11 desktop environment
+#  scrot
+#  xdotool
+#  xrandr
+#  imagemagick
+
+#optional dependencies:
+#  paplay
+#  zenity
+#  yad
 
 #you will need to determine your own scrot pixel coordinates
-#optionally, set a paplay sound effect and output path
+#optionally, set an optional paplay sound effect and file output path
 
 #detect window or quit
 if [[ "$(xdotool getactivewindow getwindowname)" != "HELLDIVERS™ 2" ]]; then
@@ -12,7 +23,6 @@ fi
 
 #determine screen resolution
 resolution="$(xrandr | grep '*' | awk '{ print $1 }')"
-
 
 #apply values based on determined resolution using a dictionary
 #explanation:
@@ -41,7 +51,6 @@ fi
 #split dictionary values into an array
 IFS=' ' read -r -a scrot_values <<< "${resolutions[$resolution]}"
 
-
 #use explicit .png extension for clarity
 temp_file1=$(mktemp --suffix=.png)
 temp_file2=$(mktemp --suffix=.png)
@@ -52,11 +61,10 @@ temp_file2=$(mktemp --suffix=.png)
 #W,H is the width to the right and H is the height down to the bottom of the selection
 scrot --autoselect=${scrot_values[0]} -o -F "$temp_file1"
 
-#switch to equipment view
-sleep 1; /bin/bash -c "xdotool key r"
-
-#screenshot smaller rectangle of the equipment slots
-sleep 1; scrot --autoselect=${scrot_values[1]} -o -F "$temp_file2"
+#switch to equipment view & screenshot smaller rectangle
+sleep 0.5; xdotool keydown r
+sleep 0.5; scrot --autoselect=${scrot_values[1]} -o -F "$temp_file2"
+sleep 0.5; xdotool keyup r
 
 #check if files were created and are valid
 if [[ ! -s "$temp_file1" ]] || [[ ! -s "$temp_file2" ]]; then
@@ -73,20 +81,42 @@ mkdir -p "$output_dir"
 
 #date convention to use
 timestamp=$(date +%m%d%y_%H%M)
+
+#default to hardcoded path
 final_output="$output_dir/loadout_$timestamp.png"
+
+#parse arguments
+for arg in "$@"; do
+  case $arg in
+    --yad)
+      final_output=$(yad --file --save --width 700 --height 650 --title="Save Composite Image" --filename="$output_dir/loadout_$timestamp.png")
+      shift
+      ;;
+    --zenity)
+      #warning: zenity does not take window focus by default so the save dialog may be hidden beneath HD2 when activated.
+      #a wmctrl command could probably fix this, but that would be yet another dependency. i may remove --zenity in the future.
+      final_output=$(zenity --file-selection --save --title="Save Composite Image" --filename="$output_dir/loadout_$timestamp.png")
+      shift
+      ;;
+  esac
+done
+
+#check if user cancelled the dialog
+if [[ -z "$final_output" ]]; then
+  echo "Save cancelled."
+  rm -f "$temp_file1" "$temp_file2"
+  exit 1
+fi
 
 #composite using imagemagick
 magick "$temp_file1" "$temp_file2" -geometry +0+${scrot_values[2]} -composite "$final_output"
 
 echo "Screenshot saved as $final_output"
-
-#play sound effect
-paplay "$HOME/Downloads/HD2 SOUNDS/stratagem_hero/correct.ogg"
+paplay "$HOME/.sounds/hd2_sounds/stratagem_hero_correct.ogg"
 
 #cleanup
 rm -f "$temp_file1" "$temp_file2"
 
 
 ###TODO:
-#- gather more data from other common resolutions
-#- allow easier importing of coordinate data - instead of having to get coordinates AND width/height, only gather coordinate data and make the script do the math to calculate width and height. X coordinate and width will be the same for both screenshots.
+#- gather more data from other common resolutions (send me your screenshots!!)
