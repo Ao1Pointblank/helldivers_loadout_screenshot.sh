@@ -9,7 +9,7 @@ Eventually I will update this script to just require coordinates, and not make p
 If you use a 3440x1440 display, you are in luck. That is what I use and is already configured.  
   
 The script will attempt to detect your screen res with xrandr, and use the appropriate settings.  
-The script also will not run outside of Helldivers; it uses an xdotool command to get the active windowname.  
+The script also will not run outside of Helldivers; it uses an xdotool command to get the active window name.  
 
       
 <img width="1531" height="1129" alt="demo" src="https://github.com/user-attachments/assets/7cdc2c48-9e94-49bc-bd51-48ee51bef643" />
@@ -20,7 +20,8 @@ example result:
 
   
 # TODO:
-- change from ``X1,Y1,W,H1`` + ``X2,Y2,W,H2`` + ``Z (vertical offset)``  
+- ❎ change from ``X1,Y1,W,H1`` + ``X2,Y2,W,H2`` + ``Z (vertical offset)``  
   to: ``X1a,Y1a`` + ``X1b,Y1b`` + ``X2a,Y2a`` + ``X2b,Y2b`` + ``Z``
-- add more resolution support
-- popup YAD window to sort loudouts by faction and rename them?
+  this may be impossible due to aspect ratio math. not actively working on making coordinate data easier to input.
+- add more resolution support (i need users' screenshots!)
+- ✅ popup YAD window to sort loudouts by faction and rename them?
