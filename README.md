@@ -10,18 +10,18 @@ If you use a 3440x1440 display, you are in luck. That is what I use and is alrea
   
 The script will attempt to detect your screen res with xrandr, and use the appropriate settings.  
 The script also will not run outside of Helldivers; it uses an xdotool command to get the active window name.  
-
-      
 <img width="1531" height="1129" alt="demo" src="https://github.com/user-attachments/assets/7cdc2c48-9e94-49bc-bd51-48ee51bef643" />
 
+# example result: 
+<img width="562" height="1040" alt="loadout_040526_1454" src="https://github.com/user-attachments/assets/3de449fa-b834-435f-b40e-68784ba47cf4" />     
 
-example result:  
-<img width="562" height="1040" alt="loadout_040526_1454" src="https://github.com/user-attachments/assets/3de449fa-b834-435f-b40e-68784ba47cf4" />
-
+I have added support for --yad and --zenity popups to assist in sorting and renaming loadouts as they are created.   
+Please note that zenity seems to have trouble displaying over windows sometimes. If you have yad installed, I suggest using that CLI argument instead:  
+<img width="1346" height="1309" alt="Capture_2026-05-22_13-52-28" src="https://github.com/user-attachments/assets/c0a8bdb9-a105-4c6f-8157-b7cefde9d2c3" />
   
 # TODO:
 - ❎ change from ``X1,Y1,W,H1`` + ``X2,Y2,W,H2`` + ``Z (vertical offset)``  
-  to: ``X1a,Y1a`` + ``X1b,Y1b`` + ``X2a,Y2a`` + ``X2b,Y2b`` + ``Z``
-  this may be impossible due to aspect ratio math. not actively working on making coordinate data easier to input.  
+  to: ``X1a,Y1a`` + ``X1b,Y1b`` + ``X2a,Y2a`` + ``X2b,Y2b`` + ``Z``   
+  this may be impossible due to aspect ratio math. not actively working on making coordinate data easier to input.   
 - add more resolution support (i need users' screenshots!)
 - ✅ popup YAD window to sort loudouts by faction and rename them?
