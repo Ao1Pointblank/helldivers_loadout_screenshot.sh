@@ -1,5 +1,15 @@
+# ⚠️ Cinnamon Wayland not supported yet:
+Unfortunately, Scrot (which I use to capture relevant sections of the screen) does not work on Wayland.
+The alternative tool for Wayland, Grim, does not work on Mutter-based compositors (thanks Gnome 😠).
+This means I have two options:
+- wait for the new ``cinnamon-screenshot`` to support geometry grabbing, and switch to that
+- capture the entire framebuffer twice, then crop, then composite. I don't like this option, because it is bruteforcing a solution to a problem that should not exist. 
+
+
 # ⚠️ Setting up this script will require some basic math skill (subtraction) and GIMP!
-``dependencies: scrot, xdotool, xrandr, imagemagick, paplay (optional)``  
+
+>Dependencies: 
+``scrot, xdotool, xrandr, imagemagick, paplay (optional)``  
   
 You will need to gather your own pixel coordinates to tell the script where to crop the images.  
 I suggest using GIMP, which tells you precise coordinates when you hover over an image, and also has a measure tool which is useful for getting width and height of the areas to crop.  
