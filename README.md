@@ -21,7 +21,10 @@ If you use a 3440x1440 or 1280x800 display, you are in luck. That is what I use 
   
 The script will attempt to detect your screen res with xrandr, and use the appropriate settings.  
 The script also will not run outside of Helldivers; it uses an xdotool command to get the active window name.  
-<img width="1531" height="1129" alt="demo" src="https://github.com/user-attachments/assets/7cdc2c48-9e94-49bc-bd51-48ee51bef643" />
+
+Displayed below are the two regions which the script composites together:
+<img width="1280" height="1133" alt="image" src="https://github.com/user-attachments/assets/cbbceefb-6edb-41fb-a25d-2c3a64dbfbbc" />  
+
 
 # example result: 
 <img width="562" height="1040" alt="loadout_040526_1454" src="https://github.com/user-attachments/assets/3de449fa-b834-435f-b40e-68784ba47cf4" />     
