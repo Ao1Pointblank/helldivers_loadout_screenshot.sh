@@ -112,6 +112,7 @@ class MainWindow(QWidget):
         self.setWindowIcon(QIcon(ICON_PATH))
         self._pix = None
         self._src_path = None
+        self._preview_tmp = None
         self._root = args.root
         self._config = load_config()
 
@@ -171,8 +172,11 @@ class MainWindow(QWidget):
         outer.addWidget(splitter)
 
         self.faction_box.currentTextChanged.connect(self.refresh_subs)
+        self.faction_box.currentTextChanged.connect(self._refresh_preview)
+        self.sub_box.currentTextChanged.connect(self._refresh_preview)
         new_sub_btn.clicked.connect(self.new_subfolder)
         self.overlay_check.toggled.connect(self._overlay_toggled)
+        self.overlay_check.toggled.connect(self._refresh_preview)
 
         ensure_structure(self._root)
         self.reload_root()
@@ -250,7 +254,9 @@ class MainWindow(QWidget):
             return False
         self._pix = pix
         self._src_path = path
+        self._preview_tmp = None
         self._fit_window_to_image(pix)
+        self._refresh_preview()
         return True
 
     def _fit_window_to_image(self, pix):
@@ -296,7 +302,45 @@ class MainWindow(QWidget):
             if path:
                 self.load_image(path)
 
-    # ---------------- overlay ----------------
+    # ---------------- overlay / live preview ----------------
+
+    def _display(self, pix):
+        """Show pix in the image label, scaled to the current label size."""
+        scaled = pix.scaled(
+            max(self.image_label.width(), 1),
+            max(self.image_label.height(), 1),
+            Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.image_label.setPixmap(scaled)
+        self.image_label.setText("")
+
+    def _refresh_preview(self, *_):
+        """Re-render the icon overlay into the preview when relevant picks change.
+
+        Renders asynchronously (QTimer.singleShot(0)) so combo signals settle
+        before the magick subprocess runs.
+        """
+        if self._pix is None:
+            return
+        QTimer.singleShot(0, self._render_preview)
+
+    def _render_preview(self):
+        if self._pix is None:
+            return
+        # drop any previous preview render
+        if self._preview_tmp:
+            try:
+                os.remove(self._preview_tmp)
+            except OSError:
+                pass
+            self._preview_tmp = None
+
+        rendered = self._make_overlaid(self._src_path) \
+            if self.overlay_check.isChecked() else None
+        if rendered:
+            self._preview_tmp = rendered
+            self._display(QPixmap(rendered))
+        else:
+            self._display(self._pix)
 
     def _make_overlaid(self, src_path):
         """Composite the selected icon onto a copy of the image.
@@ -349,14 +393,10 @@ class MainWindow(QWidget):
             dest_dir = os.path.join(self._root, faction)
         os.makedirs(dest_dir, exist_ok=True)
 
-        # overlay (if enabled and a faction is chosen) — exactly one icon:
-        # the subfaction's when one is selected, else the base faction's.
-        src = self._src_path
-        overlaid_tmp = None
-        if self.overlay_check.isChecked():
-            overlaid_tmp = self._make_overlaid(src)
-            if overlaid_tmp:
-                src = overlaid_tmp
+        # use the live-previewed render when present; it was produced with
+        # exactly one icon: the subfaction's when one is selected, else the
+        # base faction's.
+        src = self._preview_tmp or self._src_path
 
         ext = os.path.splitext(src)[1].lower() or ".png"
         safe = title.replace("/", "_")
@@ -367,11 +407,12 @@ class MainWindow(QWidget):
             n += 1
         shutil.copy2(src, dest)
         print(f"Saved: {dest}")
-        if overlaid_tmp:
+        if self._preview_tmp:
             try:
-                os.remove(overlaid_tmp)
+                os.remove(self._preview_tmp)
             except OSError:
                 pass
+            self._preview_tmp = None
         try:
             subprocess.Popen(["paplay", SOUND_PATH])
         except OSError as e:
