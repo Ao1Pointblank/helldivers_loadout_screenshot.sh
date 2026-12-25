@@ -14,7 +14,7 @@ if [[ "$(xdotool getactivewindow getwindowname)" != "HELLDIVERS™ 2" ]]; then
 
 ###run these commands when HD2 is NOT the active window:
    echo "active window is not HD2; closing script."
-#example of how to use this script as multi-purpose, when activated by keybind, depending on active window:   
+#example of how to use this script as multi-purpose, when activated by keybind, depending on active window:
 #   cinnamon-screenshot -i
    exit 1
 fi
@@ -73,9 +73,9 @@ if ! magick "$temp_file1" "$temp_file2" -geometry +0+${scrot_values[2]} -composi
 fi
 
 #hand off to the loadout sorter for (optional) retitling + filing
-"${BASH_SOURCE[0]%/*}/hd2_loadout_sorter.py" "$composite_tmp" \
+"${BASH_SOURCE[0]%/*}/helldivers_loadout_sorter.py" "$composite_tmp" \
     --prefill "loadout_$timestamp"
-    
+
 ###cleanup
 rm -f "$temp_file1" "$temp_file2"
 
