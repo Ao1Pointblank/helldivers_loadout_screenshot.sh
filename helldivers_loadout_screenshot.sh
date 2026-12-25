@@ -1,5 +1,15 @@
 #!/bin/bash
 
+#usage: helldivers_loadout_screenshot.sh [--force]
+#  --force : skip the active-window check (debug / testing outside the game)
+
+FORCE=0
+for arg in "$@"; do
+  case $arg in
+    --force) FORCE=1 ;;
+  esac
+done
+
 ###dependencies:
 #  x11 desktop environment (soon will support wayland on cinnamon)
 #  scrot
@@ -10,10 +20,10 @@
 #  paplay for successful save audio cue
 
 #detect window or quit
-if [[ "$(xdotool getactivewindow getwindowname)" != "HELLDIVERS™ 2" ]]; then
+if [[ "$FORCE" -eq 0 ]] && [[ "$(xdotool getactivewindow getwindowname)" != "HELLDIVERS™ 2" ]]; then
 
 ###run these commands when HD2 is NOT the active window:
-   echo "active window is not HD2; closing script."
+   echo "active window is not HD2; closing script. (use --force to bypass)"
 #example of how to use this script as multi-purpose, when activated by keybind, depending on active window:
 #   cinnamon-screenshot -i
    exit 1

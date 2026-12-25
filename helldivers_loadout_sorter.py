@@ -6,13 +6,17 @@ Shows a screenshot (supplied externally) with a pre-focused title box.
 Enter (or Save) copies the image into the selected faction / subfolder
 under the loadout root, using the typed title as the filename, then closes.
 
+Optionally overlays the matching faction/subfaction SVG icon onto the
+image (top-right corner) before saving, via imagemagick.
+
 Image supply:
-    ./hd2_loadout_sorter.py /path/to/shot.png         # initial image
-    --watch FILE                                      # reload when file changes
-    --fifo PATH                                       # echo new path into pipe
+    ./helldivers_loadout_sorter.py /path/to/shot.png   # initial image
+    --watch FILE                                       # reload when file changes
+    --fifo PATH                                        # echo new path into pipe
 """
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -21,33 +25,97 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 ICON_PATH = os.path.join(_HERE, "hd2_skull_y.png")
 SOUND_PATH = os.path.join(_HERE, "stratagem_hero_correct.ogg")
+ICONS_DIR = os.path.join(_HERE, "factions_logos")
+CONFIG_PATH = os.path.join(_HERE, "config.json")
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-    QMessageBox, QPushButton, QSplitter, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel,
+    QLineEdit, QMessageBox, QPushButton, QSplitter, QVBoxLayout, QWidget,
 )
 
 DEFAULT_ROOT = os.path.expanduser("~/Pictures/Helldivers/HD2 Loadouts")
 
+# Hard-coded faction / subfaction structure, auto-generated on startup.
+# Order here is the order the combos show.
+STRUCTURE = {
+    "🤖 Automaton": [
+        "🤖 Cyborgs",
+        "🤖 Incineration Corps",
+        "🤖 Jet Brigade",
+    ],
+    "🐛 Terminid": [
+        "🐛 Caustic Strain",
+        "🐛 Noxious Strain",
+        "🐛 Predator Strain",
+        "🐛 Rupture Strain",
+        "🐛 Spore Burst Strain",
+    ],
+    "🦑 Illuminate": [
+        "🦑 Appropriators",
+        "🦑 Mindless Masses",
+        "🦑 Vote Snatchers",
+    ],
+}
 
-def pretty(name):
-    return name.lstrip("🦑🤖🐛 ").strip()
+EMOJIS = "🐛🤖🦑"
+
+
+def strip_emoji(name):
+    return name.lstrip(EMOJIS + " ").strip()
+
+
+def icon_for(faction, sub=None):
+    """Path of the SVG icon for a faction, or for a subfaction if given.
+
+    Mapping rule: folder display name minus emoji, spaces -> underscores,
+    suffixed with _Icon.svg, inside ICONS_DIR/<stripped faction name>/.
+    """
+    fac = strip_emoji(faction)
+    if sub and sub != "<none>":
+        name = strip_emoji(sub)
+    else:
+        name = fac
+    return os.path.join(ICONS_DIR, fac, name.replace(" ", "_") + "_Icon.svg")
+
+
+def load_config():
+    try:
+        with open(CONFIG_PATH) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_config(cfg):
+    try:
+        with open(CONFIG_PATH, "w") as f:
+            json.dump(cfg, f, indent=2)
+    except OSError as e:
+        print(f"Warning: could not write config: {e}", file=sys.stderr)
+
+
+def ensure_structure(root):
+    """Create the hard-coded faction/subfaction folder tree if missing."""
+    for fac, subs in STRUCTURE.items():
+        os.makedirs(os.path.join(root, fac), exist_ok=True)
+        for sub in subs:
+            os.makedirs(os.path.join(root, fac, sub), exist_ok=True)
 
 
 class MainWindow(QWidget):
     def __init__(self, args):
         super().__init__()
         self.args = args
-        self.args = args
         self.setWindowTitle("Save Loadout Image")
         self.setWindowIcon(QIcon(ICON_PATH))
         self._pix = None
         self._src_path = None
         self._root = args.root
+        self._config = load_config()
 
-        # ----- left: image + title -----
+        # ----- left: image -----
         self.image_label = QLabel("No image loaded")
         self.image_label.setAlignment(Qt.AlignCenter)
 
@@ -72,12 +140,17 @@ class MainWindow(QWidget):
         self.sub_box = QComboBox()
         new_sub_btn = QPushButton("+ New subfolder")
 
+        self.overlay_check = QCheckBox("Overlay Faction Icon")
+        self.overlay_check.setChecked(
+            bool(self._config.get("overlay_enabled", False)))
+
         right = QVBoxLayout()
         right.addWidget(QLabel("Faction"))
         right.addWidget(self.faction_box)
         right.addWidget(QLabel("Subfolder"))
         right.addWidget(self.sub_box)
         right.addWidget(new_sub_btn)
+        right.addWidget(self.overlay_check)
         right.addStretch(1)
 
         self.rw = QWidget()
@@ -99,6 +172,9 @@ class MainWindow(QWidget):
 
         self.faction_box.currentTextChanged.connect(self.refresh_subs)
         new_sub_btn.clicked.connect(self.new_subfolder)
+        self.overlay_check.toggled.connect(self._overlay_toggled)
+
+        ensure_structure(self._root)
         self.reload_root()
 
         # external supply mechanisms
@@ -126,17 +202,19 @@ class MainWindow(QWidget):
         if args.path:
             self.load_image(args.path)
 
+    # ---------------- config ----------------
+
+    def _overlay_toggled(self, checked):
+        self._config["overlay_enabled"] = checked
+        save_config(self._config)
+
     # ---------------- root / destination ----------------
 
     def reload_root(self):
         self.faction_box.blockSignals(True)
         self.faction_box.clear()
-        factions = sorted(
-            d for d in os.listdir(self._root)
-            if os.path.isdir(os.path.join(self._root, d))
-        ) if os.path.isdir(self._root) else []
         self.faction_box.addItem("<none>")
-        self.faction_box.addItems(factions)
+        self.faction_box.addItems(STRUCTURE.keys())
         self.faction_box.blockSignals(False)
         self.refresh_subs()
 
@@ -144,15 +222,8 @@ class MainWindow(QWidget):
         self.sub_box.clear()
         self.sub_box.addItem("<none>")
         faction = self.faction_box.currentText()
-        if not faction or faction == "<none>":
-            return
-        fdir = os.path.join(self._root, faction)
-        subs = sorted(
-            d for d in os.listdir(fdir)
-            if os.path.isdir(os.path.join(fdir, d))
-        )
-        self.sub_box.addItems(subs)
-        self.sub_box.setToolTip("\n".join(pretty(s) for s in subs))
+        if faction and faction in STRUCTURE:
+            self.sub_box.addItems(STRUCTURE[faction])
 
     def new_subfolder(self):
         faction = self.faction_box.currentText()
@@ -160,10 +231,15 @@ class MainWindow(QWidget):
             return
         name, ok = QInputDialog.getText(self, "New subfolder", "Name:")
         if ok and name.strip():
-            os.makedirs(os.path.join(self._root, faction, name.strip()),
-                        exist_ok=True)
+            full = name.strip()
+            if not full.startswith(tuple(EMOJIS)):
+                full = faction[0] + " " + full  # inherit faction emoji
+            os.makedirs(os.path.join(self._root, faction, full), exist_ok=True)
+            STRUCTURE[faction].append(full)
+            STRUCTURE[faction].sort()
+            save_config(self._config)
             self.refresh_subs()
-            self.sub_box.setCurrentText(name.strip())
+            self.sub_box.setCurrentText(full)
 
     # ---------------- image ----------------
 
@@ -220,6 +296,38 @@ class MainWindow(QWidget):
             if path:
                 self.load_image(path)
 
+    # ---------------- overlay ----------------
+
+    def _make_overlaid(self, src_path):
+        """Composite the selected icon onto a copy of the image.
+
+        Returns the path of the overlaid temp PNG, or None on any failure
+        (caller then falls back to the unmodified source).
+        """
+        faction = self.faction_box.currentText()
+        if not faction or faction == "<none>":
+            return None
+        icon = icon_for(faction, self.sub_box.currentText())
+        if not os.path.isfile(icon):
+            print(f"Warning: icon not found, saving without overlay: {icon}",
+                  file=sys.stderr)
+            return None
+
+        out = os.path.join("/tmp", f"hd2_overlay_{os.getpid()}.png")
+        cmd = ["magick", src_path,
+               "-background", "none", icon,
+               "-gravity", "NorthEast",
+               "-geometry", "100x100+50+50",
+               "-composite", out]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True)
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            detail = getattr(e, "stderr", b"") or b""
+            print(f"Warning: overlay failed ({e}) {detail!r}; "
+                  f"saving without overlay.", file=sys.stderr)
+            return None
+        return out
+
     # ---------------- save ----------------
 
     def save(self):
@@ -241,15 +349,29 @@ class MainWindow(QWidget):
             dest_dir = os.path.join(self._root, faction)
         os.makedirs(dest_dir, exist_ok=True)
 
-        ext = os.path.splitext(self._src_path)[1].lower() or ".png"
+        # overlay (if enabled and a faction is chosen) — exactly one icon:
+        # the subfaction's when one is selected, else the base faction's.
+        src = self._src_path
+        overlaid_tmp = None
+        if self.overlay_check.isChecked():
+            overlaid_tmp = self._make_overlaid(src)
+            if overlaid_tmp:
+                src = overlaid_tmp
+
+        ext = os.path.splitext(src)[1].lower() or ".png"
         safe = title.replace("/", "_")
         dest = os.path.join(dest_dir, safe + ext)
         n = 2
         while os.path.exists(dest):
             dest = os.path.join(dest_dir, f"{safe}_{n}{ext}")
             n += 1
-        shutil.copy2(self._src_path, dest)
+        shutil.copy2(src, dest)
         print(f"Saved: {dest}")
+        if overlaid_tmp:
+            try:
+                os.remove(overlaid_tmp)
+            except OSError:
+                pass
         try:
             subprocess.Popen(["paplay", SOUND_PATH])
         except OSError as e:
