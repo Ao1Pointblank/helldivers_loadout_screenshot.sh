@@ -38,4 +38,5 @@ I have created an accompanying pyside6 based application for quickly naming and 
 - add more resolution support (i need users' screenshots!)
 - ✅ popup ~~YAD~~ Pyside6 window to sort loudouts by faction and rename them?
 - auto-generate faction/subfaction folders (easy)
-- cinnamon wayland support (cannot guarantee other DE wayland support due to different methods of capturing current window and screenshot regions) 
+- cinnamon wayland support (cannot guarantee other DE wayland support due to different methods of capturing current window and screenshot regions)
+- overlay small faction icons to the top corner of the loadout image, for better clarity
