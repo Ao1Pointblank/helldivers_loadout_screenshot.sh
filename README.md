@@ -16,7 +16,6 @@ You will need to gather your own pixel coordinates to tell the script where to c
 I suggest using GIMP, which tells you precise coordinates when you hover over an image, and also has a measure tool which is useful for getting width and height of the areas to crop.  
   
 If you have screenshots of your game, make an issue report and upload both you stratagem picker view and your equipment view, and I will attempt to add support for your screen resolution for you.  
-Eventually I might update this script to just require coordinates, and not make people do the math to calculate width and heights.  
 If you use a 3440x1440 or 1280x800 display, you are in luck. That is what I use and is already configured.  
   
 The script will attempt to detect your screen res with xrandr, and use the appropriate settings.  
@@ -34,12 +33,9 @@ I have created an accompanying pyside6 based application for quickly naming and 
 
 
   
-# TODO:
-- ❎ change from ``X1,Y1,W,H1`` + ``X2,Y2,W,H2`` + ``Z (vertical offset)``  
-  to: ``X1a,Y1a`` + ``X1b,Y1b`` + ``X2a,Y2a`` + ``X2b,Y2b`` + ``Z``   
-  this may be impossible due to aspect ratio math. not actively working on making coordinate data easier to input.   
+# TODO: 
 - add more resolution support (i need users' screenshots!)
 - ✅ popup ~~YAD~~ Pyside6 window to sort loudouts by faction and rename them?
-- auto-generate faction/subfaction folders (easy)
+- ✅auto-generate faction/subfaction folders (easy)
 - cinnamon wayland support (cannot guarantee other DE wayland support due to different methods of capturing current window and screenshot regions)
-- overlay small faction icons to the top corner of the loadout image, for better clarity
+- ✅overlay small faction icons to the top corner of the loadout image, for better clarity
