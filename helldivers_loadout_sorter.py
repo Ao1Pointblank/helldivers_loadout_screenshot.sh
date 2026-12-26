@@ -359,9 +359,10 @@ class MainWindow(QWidget):
 
         out = os.path.join("/tmp", f"hd2_overlay_{os.getpid()}.png")
         cmd = ["magick", src_path,
-               "-background", "none", icon,
-               "-gravity", "NorthEast",
-               "-geometry", "100x100+50+50",
+               "-background", "black", icon,
+               "-gravity", "NorthWest",
+               #"-geometry", "100x100+50+50",
+               "-geometry", "84x84+10+10",
                "-composite", out]
         try:
             subprocess.run(cmd, check=True, capture_output=True)
